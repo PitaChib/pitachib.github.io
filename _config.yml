@@ -81,7 +81,8 @@ author:
   xing             : # Username
   youtube          : # Username
   zhihu            : # Username
-  ebird            : "https://ebird.org/profile/MjgyNDYzNw/world" 
+  ebird            : "https://ebird.org/profile/MjgyNDYzNw"
+  inaturalist      : "https://www.inaturalist.org/people/jia_le_zhang"
 
 # Publication Category - The following the list of publication categories and their headings
 publication_category:

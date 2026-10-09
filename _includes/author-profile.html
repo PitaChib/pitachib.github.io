@@ -96,6 +96,12 @@
       {% endif %}      
 
       <!-- Font Awesome icons / Social media -->
+      {% if author.ebird %}
+        <li><a href="{{ author.ebird }}"><i class="fas fa-fw fa-dove icon-pad-right" aria-hidden="true"></i>eBird</a></li>
+      {% endif %}
+      {% if author.inaturalist %}
+        <li><a href="{{ author.inaturalist }}"><i class="fas fa-fw fa-leaf icon-pad-right" aria-hidden="true"></i>iNaturalist</a></li>
+      {% endif %}
       {% if author.artstation %}
         <li><a href="https://www.artstation.com/{{ author.artstation }}"><i class="fab fa-fw fa-artstation icon-pad-right" aria-hidden="true"></i>Artstation</a></li>
       {% endif %}        
