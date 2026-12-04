@@ -7,7 +7,6 @@ Author: Yuan Chen
 import os
 import re
 import json
-import yaml
 import argparse
 from datetime import datetime, date
 from pathlib import Path
@@ -20,37 +19,65 @@ class DateTimeEncoder(json.JSONEncoder):
             return obj.isoformat()
         return super().default(obj)
 
+def load_yaml(source):
+    import yaml
+
+    return yaml.safe_load(source)
+
+
 def parse_markdown_cv(md_file):
-    """Parse the markdown CV file and extract sections."""
-    with open(md_file, 'r', encoding='utf-8') as file:
-        content = file.read()
-    
-    # Remove YAML front matter
-    content = re.sub(r'^---.*?---\s*', '', content, flags=re.DOTALL)
-    
-    # Extract sections
+    """Return the Markdown body of each ATX or Setext CV section."""
+    lines = Path(md_file).read_text(encoding="utf-8").splitlines()
+    if lines and lines[0].strip() == "---":
+        for index, line in enumerate(lines[1:], start=1):
+            if line.rstrip() in ("---", "..."):
+                lines = lines[index + 1:]
+                break
+
+    # List items, quotes, indented code and thematic breaks cannot be
+    # the text of a Setext heading followed by an underline.
+    block_start = re.compile(r"^(?: {4}|\t| {0,3}(?:>|(?:[-+*]|\d+[.)])(?:\s|$)))")
+    thematic_break = re.compile(r" {0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})")
     sections = {}
-    current_section = None
-    section_content = []
-    
-    for line in content.split('\n'):
-        if re.match(r'^=+$', line):
-            continue
-        
-        section_match = re.match(r'^([A-Za-z\s]+)$', line.strip())
-        if section_match and len(line.strip()) > 0:
-            if current_section:
-                sections[current_section] = '\n'.join(section_content).strip()
-                section_content = []
-            current_section = section_match.group(1).strip()
-        elif current_section:
-            section_content.append(line)
-    
-    # Add the last section
-    if current_section and section_content:
-        sections[current_section] = '\n'.join(section_content).strip()
-    
+    current = None
+    body = []
+    fence = ""
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        title = None
+        if fence:
+            if fence_match and fence_match[1].startswith(fence) and not fence_match[2].strip():
+                fence = ""
+        elif fence_match:
+            fence = fence_match[1]
+        else:
+            atx = re.match(r"^ {0,3}#{1,6}[ \t]+(.+?)\s*$", line)
+            if atx:
+                title = re.sub(r"\s+#+$", "", atx[1]).strip()
+            elif (
+                line.strip()
+                and not block_start.match(line)
+                and not thematic_break.fullmatch(line)
+                and index + 1 < len(lines)
+                and re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[index + 1])
+            ):
+                title = line.strip()
+                index += 1
+        if title:
+            if current is not None:
+                sections[current] = "\n".join(body).strip("\n")
+            current = title
+            body = []
+        elif current is not None:
+            body.append(line)
+        index += 1
+
+    if current is not None:
+        sections[current] = "\n".join(body).strip("\n")
     return sections
+
 
 def parse_config(config_file):
     """Parse the Jekyll _config.yml file for additional information."""
@@ -58,7 +85,7 @@ def parse_config(config_file):
         return {}
     
     with open(config_file, 'r', encoding='utf-8') as file:
-        config = yaml.safe_load(file)
+        config = load_yaml(file)
     
     return config
 
@@ -262,7 +289,7 @@ def parse_publications(pub_dir):
         # Extract front matter
         front_matter_match = re.match(r'^---\s*(.*?)\s*---', content, re.DOTALL)
         if front_matter_match:
-            front_matter = yaml.safe_load(front_matter_match.group(1))
+            front_matter = load_yaml(front_matter_match.group(1))
             
             # Extract publication details
             pub_entry = {
@@ -291,7 +318,7 @@ def parse_talks(talks_dir):
         # Extract front matter
         front_matter_match = re.match(r'^---\s*(.*?)\s*---', content, re.DOTALL)
         if front_matter_match:
-            front_matter = yaml.safe_load(front_matter_match.group(1))
+            front_matter = load_yaml(front_matter_match.group(1))
             
             # Extract talk details
             talk_entry = {
@@ -320,7 +347,7 @@ def parse_teaching(teaching_dir):
         # Extract front matter
         front_matter_match = re.match(r'^---\s*(.*?)\s*---', content, re.DOTALL)
         if front_matter_match:
-            front_matter = yaml.safe_load(front_matter_match.group(1))
+            front_matter = load_yaml(front_matter_match.group(1))
             
             # Extract teaching details
             teaching_entry = {
@@ -349,7 +376,7 @@ def parse_portfolio(portfolio_dir):
         # Extract front matter
         front_matter_match = re.match(r'^---\s*(.*?)\s*---', content, re.DOTALL)
         if front_matter_match:
-            front_matter = yaml.safe_load(front_matter_match.group(1))
+            front_matter = load_yaml(front_matter_match.group(1))
             
             # Extract portfolio details
             portfolio_entry = {

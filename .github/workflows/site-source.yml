@@ -1,0 +1,15 @@
+name: Site source
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify authoring sources
+        run: |
+          cmp AGENTS.md CLAUDE.md
+          test -z "$(git ls-files -- _site .jekyll-cache)"
+      - name: Verify CV section conversion
+        run: python3 scripts/test_cv_sections.py
